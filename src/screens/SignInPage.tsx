@@ -1,0 +1,102 @@
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import BrandPanel from '../components/BrandPanel';
+import type { AuthResponse, AuthUser } from '../types';
+
+export default function SignInPage({ onSuccess }: { onSuccess: (user: AuthUser) => void }) {
+  const [displayName, setDisplayName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage('');
+    setSubmitting(true);
+
+    try {
+      const response = await fetch('/api/auth', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ display_name: displayName, email, phone, consent }),
+      });
+      const data = (await response.json()) as AuthResponse;
+
+      if (!response.ok || !data.user) {
+        const messages: Record<string, string> = {
+          ACCOUNT_EXISTS: 'Cette adresse a déjà un compte. La reconnexion d’un compte existant n’est pas encore disponible.',
+          INVALID_DISPLAY_NAME: 'Saisis un prénom de 1 à 40 caractères.',
+          INVALID_EMAIL: 'Vérifie le format de ton adresse e-mail.',
+          INVALID_PHONE: 'Saisis un numéro de téléphone valide.',
+          CONSENT_REQUIRED: 'Ton consentement est nécessaire pour créer le compte.',
+        };
+        setErrorMessage(messages[data.error ?? ''] ?? 'Impossible de créer le compte. Réessaie dans un instant.');
+        return;
+      }
+
+      onSuccess(data.user);
+    } catch {
+      setErrorMessage('Le serveur ne répond pas. Vérifie que le backend est lancé, puis réessaie.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <main className="app-shell">
+      <BrandPanel signedIn={false} />
+      <section className="content-panel" aria-live="polite">
+        <div className="form-wrap">
+          <div className="form-heading">
+            <p className="eyebrow">BIENVENUE CHEZ KIFKIF</p>
+            <h2>Créer ton compte</h2>
+            <p className="form-intro">Quelques informations et tu es prêt à rejoindre ta coloc.</p>
+          </div>
+
+          <form className="signup-form" onSubmit={handleSubmit}>
+            <label className="field">
+              <span>Prénom</span>
+              <input autoComplete="given-name" maxLength={40} minLength={1} name="display_name"
+                onChange={(event) => setDisplayName(event.target.value)} placeholder="Ex. Amina" required value={displayName} />
+            </label>
+
+            <label className="field">
+              <span>Adresse e-mail</span>
+              <input autoComplete="email" maxLength={254} name="email"
+                onChange={(event) => setEmail(event.target.value)} placeholder="toi@exemple.com" required type="email" value={email} />
+            </label>
+
+            <label className="field">
+              <span>Téléphone</span>
+              <input autoComplete="tel" inputMode="tel" maxLength={20} name="phone"
+                onChange={(event) => setPhone(event.target.value)} pattern="[0-9+() .-]{6,20}"
+                placeholder="06 00 00 00 00" required type="tel" value={phone} />
+            </label>
+
+            <label className="consent-row">
+              <input checked={consent} onChange={(event) => setConsent(event.target.checked)} required type="checkbox" />
+              <span>J’accepte que KifKif enregistre mes informations et mes dépenses pour partager les comptes avec les membres de ma coloc.</span>
+            </label>
+
+            {errorMessage && <p className="form-error" role="alert">{errorMessage}</p>}
+
+            <button className="primary-button" disabled={submitting} type="submit">
+              {submitting ? 'Création en cours…' : 'Créer et me connecter'}
+              {!submitting && <span aria-hidden="true">→</span>}
+            </button>
+          </form>
+
+          <p className="form-note">Ta session restera active sur cet appareil.</p>
+        </div>
+
+        <footer className="content-footer">
+          <span>© KifKif</span>
+          <span>Les comptes de la coloc, sans prise de tête.</span>
+        </footer>
+      </section>
+    </main>
+  );
+}
