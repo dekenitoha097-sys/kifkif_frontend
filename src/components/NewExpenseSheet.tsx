@@ -8,6 +8,7 @@ type NewExpenseSheetProps = {
   onClose: () => void;
   onCreated: (message: string) => void;
   onToast: (message: string) => void;
+  initialExpense?: { id: string; title: string; category: string; amountCents: number; shares: { id: string; weight: number }[] };
 };
 
 const categories = [
@@ -75,7 +76,7 @@ async function compressReceipt(file: File) {
   return new File([blob], 'justificatif.jpg', { type: 'image/jpeg' });
 }
 
-export default function NewExpenseSheet({ groupId, currentUserId, onClose, onCreated, onToast }: NewExpenseSheetProps) {
+export default function NewExpenseSheet({ groupId, currentUserId, onClose, onCreated, onToast, initialExpense }: NewExpenseSheetProps) {
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [weights, setWeights] = useState<Record<string, number>>({});
   const [title, setTitle] = useState('');
@@ -88,6 +89,14 @@ export default function NewExpenseSheet({ groupId, currentUserId, onClose, onCre
   const [error, setError] = useState('');
   const descriptionRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!initialExpense) return;
+    setTitle(initialExpense.title);
+    setCategory(initialExpense.category);
+    setAmount((initialExpense.amountCents / 100).toFixed(2).replace('.', ','));
+    setWeights(Object.fromEntries(initialExpense.shares.map((share) => [share.id, share.weight])));
+  }, [initialExpense]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -115,7 +124,8 @@ export default function NewExpenseSheet({ groupId, currentUserId, onClose, onCre
         const data = await response.json() as MembersResponse;
         if (!response.ok || !data.members) throw new Error(data.error ?? 'Impossible de charger les membres.');
         setMembers(data.members);
-        setWeights(Object.fromEntries(data.members.map((member) => [member.id, 1])));
+        const initialWeights = initialExpense ? Object.fromEntries(initialExpense.shares.map((share) => [share.id, share.weight])) : {};
+        setWeights(Object.fromEntries(data.members.map((member) => [member.id, initialWeights[member.id] ?? 1])));
       } catch (loadError) {
         if (!controller.signal.aborted) setError(loadError instanceof Error ? loadError.message : 'Impossible de charger les membres.');
       } finally {
@@ -124,7 +134,7 @@ export default function NewExpenseSheet({ groupId, currentUserId, onClose, onCre
     }
     void loadMembers();
     return () => controller.abort();
-  }, [groupId]);
+  }, [groupId, initialExpense]);
 
   useEffect(() => () => {
     if (receiptPreview) URL.revokeObjectURL(receiptPreview);
@@ -155,21 +165,24 @@ export default function NewExpenseSheet({ groupId, currentUserId, onClose, onCre
 
     setSubmitting(true);
     try {
-      const formData = new FormData();
-      formData.set('groupId', groupId);
-      formData.set('title', title.trim());
-      formData.set('amount', String(amountCents));
-      formData.set('category', category);
-      formData.set('weights', JSON.stringify(weights));
-      if (receipt) formData.set('receipt', await compressReceipt(receipt));
-
-      const response = await fetch('/api/expenses', {
-        method: 'POST',
-        credentials: 'same-origin',
-        body: formData,
-      });
-      const data = await response.json() as { expense?: { status: string }; error?: string };
-      if (!response.ok || !data.expense) {
+      let response: Response;
+      if (initialExpense) {
+        response = await fetch(`/api/expenses/${encodeURIComponent(initialExpense.id)}`, {
+          method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: title.trim(), amountCents, category, weights }),
+        });
+      } else {
+        const formData = new FormData();
+        formData.set('groupId', groupId);
+        formData.set('title', title.trim());
+        formData.set('amount', String(amountCents));
+        formData.set('category', category);
+        formData.set('weights', JSON.stringify(weights));
+        if (receipt) formData.set('receipt', await compressReceipt(receipt));
+        response = await fetch('/api/expenses', { method: 'POST', credentials: 'same-origin', body: formData });
+      }
+      const data = await response.json() as { expense?: { status: string }; status?: string; error?: string };
+      if (!response.ok || (!initialExpense && !data.expense)) {
         const messages: Record<string, string> = {
           GROUP_MEMBERSHIP_REQUIRED: 'Tu ne fais pas partie de cette coloc.',
           INVITE_ROOMMATES_FIRST: "Invite d'abord tes colocs",
@@ -179,7 +192,7 @@ export default function NewExpenseSheet({ groupId, currentUserId, onClose, onCre
         };
         throw new Error(messages[data.error ?? ''] ?? data.error ?? 'Impossible d’envoyer la dépense.');
       }
-      onCreated(data.expense.status === 'approved' ? 'Dépense ajoutée' : 'Envoyée à tes colocs pour validation');
+      onCreated(initialExpense ? 'Dépense corrigée et renvoyée' : data.expense?.status === 'approved' ? 'Dépense ajoutée' : 'Envoyée à tes colocs pour validation');
     } catch (submitError) {
       const message = submitError instanceof Error ? submitError.message : 'Impossible d’envoyer la dépense.';
       onToast(message);
@@ -193,7 +206,7 @@ export default function NewExpenseSheet({ groupId, currentUserId, onClose, onCre
     <div className="expense-sheet-backdrop" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section aria-labelledby="new-expense-title" aria-modal="true" className="new-expense-sheet" role="dialog" tabIndex={-1}>
         <header className="expense-sheet-header">
-          <h2 id="new-expense-title">Nouvelle dépense</h2>
+          <h2 id="new-expense-title">{initialExpense ? 'Corriger la dépense' : 'Nouvelle dépense'}</h2>
           <button aria-label="Fermer" className="expense-sheet-close" onClick={onClose} type="button">
             <svg aria-hidden="true" fill="none" viewBox="0 0 24 24">
               <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
@@ -289,7 +302,7 @@ export default function NewExpenseSheet({ groupId, currentUserId, onClose, onCre
 
           {error && members.length > 0 && <p className="expense-form-error" role="alert">{error}</p>}
           <button className="button button-yellow expense-submit" disabled={submitting || loadingMembers || members.length < 2} type="submit">
-            {submitting ? 'Envoi en cours…' : 'Envoyer pour validation'}
+            {submitting ? 'Envoi en cours…' : initialExpense ? 'Corriger et renvoyer' : 'Envoyer pour validation'}
           </button>
           <p className="expense-note">Tes colocs concernés devront l'accepter avant qu'elle compte dans les soldes.</p>
         </form>

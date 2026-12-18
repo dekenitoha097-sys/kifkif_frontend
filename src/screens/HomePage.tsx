@@ -17,6 +17,7 @@ type Transfer = {
   amount: number;
   mean: string;
   pay: boolean;
+  paymentPending: boolean;
 };
 type PendingExpense = {
   type: 'expense';
@@ -115,6 +116,7 @@ function apiErrorMessage(error: string) {
     EXPENSE_NOT_ACTIONABLE: 'Cette dépense a déjà été traitée.',
     GROUP_FULL: 'Cette coloc a atteint sa limite de 8 membres.',
     PAYMENT_NOT_ACTIONABLE: 'Ce remboursement a déjà été traité.',
+    PAYMENT_ALREADY_PENDING: 'Un remboursement attend déjà la confirmation de cette personne.',
     PAYMENT_MEAN_NOT_AVAILABLE: 'Choisis un moyen de paiement enregistré sur ton profil.',
     SERVER_ERROR: 'Le serveur n’a pas pu terminer cette action. Réessaie.',
   };
@@ -230,6 +232,14 @@ export default function HomePage({ user }: { user: AuthUser }) {
       });
       const data = await response.json() as { error?: string };
       if (!response.ok) throw new Error(data.error ? apiErrorMessage(data.error) : 'Impossible de terminer cette action.');
+      if (url === '/api/payments' && selectedTransfer) {
+        setHome((current) => current ? {
+          ...current,
+          plan: current.plan.map((transfer) => transfer.from.id === selectedTransfer.from.id && transfer.to.id === selectedTransfer.to.id
+            ? { ...transfer, paymentPending: true }
+            : transfer),
+        } : current);
+      }
       setToast(successMessage);
       setSheet(null);
       setSheetError('');
@@ -378,13 +388,13 @@ export default function HomePage({ user }: { user: AuthUser }) {
                           <span>{transfer.pay ? transfer.mean || 'à convenir' : `te doit · ${transfer.mean || 'à convenir'}`}</span>
                         </div>
                         {transfer.pay ? (
-                          <button className="button button-yellow plan-action" onClick={() => {
+                          <button className="button button-yellow plan-action" disabled={busy || transfer.paymentPending} onClick={() => {
                             setSelectedTransfer(transfer);
                             setPaymentAmount((transfer.amount / 100).toFixed(2).replace('.', ','));
                             setPaymentMean(transfer.mean || profile.paymentMeans[0] || 'Espèces');
                             setSheetError('');
                             setSheet('payment');
-                          }} type="button">J'ai payé</button>
+                          }} type="button">{transfer.paymentPending ? 'En attente' : "J'ai payé"}</button>
                         ) : (
                           <a className="button button-secondary plan-action" href={`https://wa.me/?text=${encodeURIComponent(reminder)}`} rel="noreferrer" target="_blank">Relancer</a>
                         )}

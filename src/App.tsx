@@ -98,7 +98,7 @@ function AppRoutes() {
       <Route element={<AuthenticatedLayout user={user} onLogout={() => {
         setUser(null);
         setView('signed-out');
-        navigate('/connexion', { replace: true });
+        navigate('/connexion?mode=login', { replace: true });
       }} />}>
         <Route index element={<HomePage user={user} />} />
         <Route path="depenses" element={<ExpensesPage />} />

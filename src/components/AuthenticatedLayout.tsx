@@ -19,7 +19,7 @@ export default function AuthenticatedLayout({ user: initialUser, onLogout }: { u
   const [pendingCount, setPendingCount] = useState(0);
   const [activeGroup, setActiveGroup] = useState<GroupOption | null>(null);
   const [groups, setGroups] = useState<GroupOption[]>([]);
-  const [expenseGroup, setExpenseGroup] = useState<{ id: string; userId: string } | null>(null);
+  const [expenseGroup, setExpenseGroup] = useState<{ id: string; userId: string; initialExpense?: { id: string; title: string; category: string; amountCents: number; shares: { id: string; weight: number }[] } } | null>(null);
   const [groupAction, setGroupAction] = useState<GroupAction | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [homeReload, setHomeReload] = useState(0);
@@ -130,12 +130,13 @@ export default function AuthenticatedLayout({ user: initialUser, onLogout }: { u
         <NewExpenseSheet
           currentUserId={expenseGroup.userId}
           groupId={expenseGroup.id}
+          initialExpense={expenseGroup.initialExpense}
           onClose={closeExpenseSheet}
           onCreated={(message) => {
             setExpenseGroup(null);
             setToast(message);
             setHomeReload((value) => value + 1);
-            navigate('/', { replace: true });
+            navigate(expenseGroup.initialExpense ? '/depenses' : '/', { replace: true });
           }}
           onToast={setToast}
         />
