@@ -1,0 +1,17 @@
+/* Couleurs du logo KifKif. Les variables peuvent être reprises dans tokens.css. */
+.kk-logo { --kk-share: #00704a; --kk-selected: #f5b301; --kk-word: #00704a; display: block; flex: none; }
+.kk-logo__share { fill: var(--kk-share); }
+.kk-logo__selected { fill: var(--kk-selected); }
+.kk-logo__word { fill: var(--kk-word); }
+
+/* Variante sombre forcée */
+.kk-logo--dark { --kk-share: #3aa676; --kk-word: #e6f4ec; }
+
+/* auto : suit d'abord le choix fait dans l'appli ([data-theme] sur <html>), sinon le système */
+:root[data-theme="dark"] .kk-logo--auto { --kk-share: #3aa676; --kk-word: #e6f4ec; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .kk-logo--auto { --kk-share: #3aa676; --kk-word: #e6f4ec; }
+}
+
+/* Une seule couleur (impression, filigrane, fond photo) */
+.kk-logo--mono { --kk-share: currentColor; --kk-selected: currentColor; --kk-word: currentColor; }

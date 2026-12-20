@@ -1,3 +1,5 @@
+import KifKifLogo from './KifKifLogo';
+
 type HeaderGroup = { id: string; name: string };
 
 type AppHeaderProps = {
@@ -20,13 +22,7 @@ export default function AppHeader({
   return (
     <header className="home-header">
       <a className="home-brand" href="/" aria-label="KifKif, accueil">
-        <span className="home-brand-icon">
-          <svg aria-hidden="true" fill="none" viewBox="0 0 34 34">
-            <path d="M17 7v19M11.5 26h11M7 11h20M9 11l-3.5 8M9 11l3.5 8M25 11l-3.5 8M25 11l3.5 8" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" />
-            <path d="M4.5 19h9a4.5 4.5 0 0 1-9 0zM20.5 19h9a4.5 4.5 0 0 1-9 0z" fill="#fff" stroke="#003e29" strokeLinejoin="round" strokeWidth="1.4" />
-          </svg>
-        </span>
-        <span>KifKif</span>
+        <KifKifLogo variant="lockup" theme="dark" size={27} />
       </a>
       {groups.length > 0 && (
         <label className="group-select-wrap">

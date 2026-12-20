@@ -12,7 +12,6 @@ type Filter = 'all' | 'wait' | 'ok' | 'ko';
 
 const filters: { id: Filter; label: string }[] = [{ id: 'all', label: 'Toutes' }, { id: 'wait', label: 'En attente' }, { id: 'ok', label: 'Validées' }, { id: 'ko', label: 'Refusées' }];
 const statusLabels = { pending: 'En attente', approved: 'Validée', rejected: 'Refusée' };
-const categoryNames: Record<string, string> = { elec: 'Eau / électricité', gaz: 'Gaz', menage: 'Ménage', internet: 'Internet', courses: 'Courses', loyer: 'Loyer', autre: 'Autre' };
 function money(cents: number) { return `${(cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} DH`; }
 function dateLabel(value: string) { return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(new Date(value)); }
 
