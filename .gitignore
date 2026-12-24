@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Clés de signature Android : ne jamais commiter
+*.jks
+*.keystore
+keystore.properties

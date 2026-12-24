@@ -3,6 +3,8 @@ import { useNavigate, useOutletContext } from 'react-router-dom';
 import AppHeader from '../components/AppHeader';
 import EmptyState from '../components/EmptyState';
 import type { AuthUser } from '../types';
+import ReceiptImage from '../components/ReceiptImage';
+import { useReceiptSrc } from '../lib/receipt';
 
 type GroupOption = { id: string; name: string; inviteCode: string; memberCount: number };
 type HomeMember = {
@@ -416,9 +418,7 @@ export default function HomePage({ user }: { user: AuthUser }) {
                         <strong>{item.title}</strong>
                         <p>{item.payer.displayName} a payé {money(item.amount)} · ta part {money(item.share)}</p>
                         {item.receiptUrl ? (
-                          <a className="receipt-link" href={item.receiptUrl} rel="noreferrer" target="_blank">
-                            <img alt={`Justificatif pour ${item.title}`} height="64" src={item.receiptUrl} width="64" />
-                          </a>
+                          <ReceiptLink path={item.receiptUrl} title={item.title} />
                         ) : <span className="receipt-empty">Sans justificatif</span>}
                         <div className="validation-actions">
                           <button className="button button-primary" disabled={busy} onClick={() => void sendAction(`/api/expenses/${encodeURIComponent(item.id)}/approve`, 'POST', undefined, 'Dépense acceptée.')} type="button">Accepter</button>
@@ -522,5 +522,15 @@ export default function HomePage({ user }: { user: AuthUser }) {
         </div>
       )}
     </div>
+  );
+}
+
+// Vignette cliquable : ouvre le justificatif en grand (data URL sur Android, URL du backend sur le web).
+function ReceiptLink({ path, title }: { path: string; title: string }) {
+  const src = useReceiptSrc(path);
+  return (
+    <a className="receipt-link" href={src} rel="noreferrer" target="_blank">
+      <ReceiptImage alt={`Justificatif pour ${title}`} height="64" path={path} width="64" />
+    </a>
   );
 }

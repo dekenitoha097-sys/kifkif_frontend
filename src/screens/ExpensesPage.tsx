@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import AppHeader from '../components/AppHeader';
 import type { AuthUser } from '../types';
+import ReceiptImage from '../components/ReceiptImage';
 
 type Group = { id: string; name: string; memberCount: number };
 type Share = { id: string; name: string; weight: number; amountCents: number; response: 'accepted' | 'rejected' | null };
@@ -102,7 +103,7 @@ export default function ExpensesPage() {
             {expanded === expense.id && <div className="expense-detail">
               {expense.shares.map((share) => <div className="expense-share-detail" key={share.id}><span>{share.name}{share.weight > 1 ? ` · ${share.weight} parts` : ''}<small className={`share-response ${share.id === expense.payer.id ? 'is-payer' : share.response === 'accepted' ? 'is-accepted' : share.response === 'rejected' ? 'is-rejected' : 'is-waiting'}`}>{share.id === expense.payer.id ? 'a payé' : share.response === 'accepted' ? 'a accepté' : share.response === 'rejected' ? 'a refusé' : 'doit valider'}</small></span><strong>{money(share.amountCents)}</strong></div>)}
               {expense.rejectReason && <p className="expense-reason">Motif du refus : « {expense.rejectReason} »</p>}
-              {expense.receiptUrl ? <button className="expense-receipt-button" onClick={() => setReceipt(expense.receiptUrl)} type="button"><img alt="Justificatif de la dépense" src={expense.receiptUrl} /></button> : <p className="expense-no-receipt">Pas de justificatif joint.</p>}
+              {expense.receiptUrl ? <button className="expense-receipt-button" onClick={() => setReceipt(expense.receiptUrl)} type="button"><ReceiptImage alt="Justificatif de la dépense" path={expense.receiptUrl} /></button> : <p className="expense-no-receipt">Pas de justificatif joint.</p>}
               {expense.status !== 'approved' && expense.payer.id === profile.id && <div className="expense-detail-actions"><button className="button button-danger-outline" disabled={busy} onClick={() => { if (window.confirm('Supprimer cette dépense ?')) void action(`/api/expenses/${encodeURIComponent(expense.id)}`, 'DELETE', undefined, 'Dépense supprimée.'); }} type="button">Supprimer</button>{expense.status === 'rejected' && <button className="button button-secondary" disabled={busy} onClick={() => setExpenseGroup({ id: groupId!, userId: profile.id, initialExpense: { id: expense.id, title: expense.title, category: expense.category, amountCents: expense.amountCents, shares: expense.shares.map(({ id, weight }) => ({ id, weight })) } })} type="button">Corriger et renvoyer</button>}</div>}
               {expense.status === 'pending' && expense.payer.id !== profile.id && expense.shares.some((share) => share.id === profile.id && share.response === null) && <div className="expense-detail-actions"><button className="button button-primary" disabled={busy} onClick={() => void action(`/api/expenses/${encodeURIComponent(expense.id)}/approve`, 'POST', undefined, 'Dépense acceptée.')} type="button">Accepter</button><button className="button button-danger-outline" disabled={busy} onClick={() => { setReasonExpense(expense); setReason(''); }} type="button">Refuser</button></div>}
             </div>}
@@ -111,6 +112,6 @@ export default function ExpensesPage() {
       </>}
     </main>
     {reasonExpense && <div className="sheet-backdrop" onClick={(event) => { if (event.target === event.currentTarget) setReasonExpense(null); }}><section aria-labelledby="expense-reject-title" aria-modal="true" className="home-sheet" role="dialog"><div className="sheet-topbar"><span className="sheet-handle" /><button aria-label="Fermer" className="sheet-close" onClick={() => setReasonExpense(null)} type="button">×</button></div><h2 id="expense-reject-title">Refuser cette dépense</h2><form onSubmit={(event) => void reject(event)}><label className="sheet-field">Pourquoi ?<textarea maxLength={200} minLength={3} onChange={(event) => setReason(event.target.value)} required value={reason} /></label><button className="button button-outline-danger" disabled={busy || reason.trim().length < 3} type="submit">Confirmer le refus</button></form></section></div>}
-    {receipt && <div className="receipt-lightbox" onClick={() => setReceipt(null)} role="presentation"><button aria-label="Fermer le justificatif" onClick={() => setReceipt(null)} type="button">×</button><img alt="Justificatif agrandi" onClick={(event) => event.stopPropagation()} src={receipt} /></div>}
+    {receipt && <div className="receipt-lightbox" onClick={() => setReceipt(null)} role="presentation"><button aria-label="Fermer le justificatif" onClick={() => setReceipt(null)} type="button">×</button><ReceiptImage alt="Justificatif agrandi" onClick={(event) => event.stopPropagation()} path={receipt} /></div>}
   </div>;
 }

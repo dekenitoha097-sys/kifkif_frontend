@@ -1029,3 +1029,4 @@
   .home-sheet { animation: none; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+.receipt-loading { display: block; width: 64px; height: 64px; border-radius: 10px; background: rgba(255,255,255,.08); }

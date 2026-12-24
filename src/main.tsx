@@ -7,6 +7,9 @@ import '@fontsource/sora/latin-600.css'
 import '@fontsource/sora/latin-700.css'
 import './index.css'
 import App from './App.tsx'
+import { installApiBase } from './lib/api'
+
+installApiBase()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
