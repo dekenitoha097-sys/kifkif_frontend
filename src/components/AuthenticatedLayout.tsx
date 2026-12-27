@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
+import { deleteNativeDeviceToken, saveNativeDeviceToken, startNativePush } from '../lib/native-push';
 import BottomNavigation from './BottomNavigation';
 import GroupActionSheet, { type GroupAction, type GroupSummary } from './GroupActionSheet';
 import NewExpenseSheet from './NewExpenseSheet';
@@ -24,6 +25,8 @@ export default function AuthenticatedLayout({ user: initialUser, onLogout }: { u
   const [profileOpen, setProfileOpen] = useState(false);
   const [homeReload, setHomeReload] = useState(0);
   const [toast, setToast] = useState('');
+  const nativeToken = useRef<string | null>(null);
+  const stopNativePush = useRef<(() => Promise<void>) | null>(null);
   const closeExpenseSheet = useCallback(() => setExpenseGroup(null), []);
   const closeGroupAction = useCallback(() => setGroupAction(null), []);
   const closeProfile = useCallback(() => setProfileOpen(false), []);
@@ -61,6 +64,23 @@ export default function AuthenticatedLayout({ user: initialUser, onLogout }: { u
   }, [initialUser.id, homeReload]);
 
   useEffect(() => {
+    let active = true;
+    void startNativePush((token) => {
+      nativeToken.current = token;
+      void saveNativeDeviceToken(token).catch((error) => console.error('Could not save FCM token', error));
+    }, (route) => navigate(route)).then((stop) => {
+      if (active) stopNativePush.current = stop;
+      else void stop();
+    });
+    return () => {
+      active = false;
+      const stop = stopNativePush.current;
+      stopNativePush.current = null;
+      if (stop) void stop();
+    };
+  }, [initialUser.id, navigate]);
+
+  useEffect(() => {
     if (!toast) return;
     const timeout = window.setTimeout(() => setToast(''), 2600);
     return () => window.clearTimeout(timeout);
@@ -90,6 +110,13 @@ export default function AuthenticatedLayout({ user: initialUser, onLogout }: { u
   }
 
   async function logout() {
+    if (nativeToken.current) {
+      await deleteNativeDeviceToken(nativeToken.current).catch((error) => console.error('Could not delete FCM token', error));
+      nativeToken.current = null;
+    }
+    const stop = stopNativePush.current;
+    stopNativePush.current = null;
+    if (stop) await stop();
     const response = await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
     if (!response.ok) {
       setToast('Impossible de fermer la session. Réessaie.');
